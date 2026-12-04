@@ -253,4 +253,4 @@ def image_results(bit_rate, epsilon, delta, set_index):
     return {"SQ_IL": sq_psnr, "COSQ_clean": clean_psnr, "COSQ": cosq_psnr}
 
 if __name__ == "__main__":
-    image_results(76, 0.05, 10, 5)
+    image_results(76, 0.1, 10, 4)
