@@ -194,6 +194,8 @@ def image_results(bit_rate, epsilon, delta, set_index):
 
     # images saved
 
+    dct_original = dct_blocks
+
     dct_before_channel = decompress_image(cosq_bitstream, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, "COSQ")
 
     reconstructed_cosq_clean = reconstruct_image(cosq_bitstream, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, image.shape, "COSQ")
@@ -225,6 +227,7 @@ def image_results(bit_rate, epsilon, delta, set_index):
     save_image(reconstructed_sq, "decoded_SQ_IL.png")
     save_image(reconstructed_cosq_clean, "compressed_COSQ.png")
     save_image(reconstructed_cosq, "decoded_COSQ.png")
+    save_dct_image(dct_original, image.shape, output_path, "dct_applied.png")
     save_dct_image(dct_before_channel, image.shape, output_path, "DCT_before_channel.png")
     save_dct_image(dct_after_channel, image.shape, output_path, "DCT_after_channel.png")
 
