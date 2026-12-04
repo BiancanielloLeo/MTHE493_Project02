@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import csv
 import os
 from PIL import Image
@@ -17,8 +18,6 @@ DELTAS = [0,5,10]
 
 BLOCK_SIZE = 8
 INTERLEAVER_ROWS = 8
-
-IMAGE_PATH = "images/lena_512_gray.jpg"
 
 OUTPUT_FOLDER = "results"
 
@@ -76,10 +75,23 @@ def reconstruct_image(bitstream, codebook, set_index, bit_rate, params, num_bloc
     return reconstructed_image
 
 
+def save_dct_image(dct_blocks, image_shape, output_path, filename):
+
+    dct_image = reconstruct_from_blocks(dct_blocks, image_shape, BLOCK_SIZE)
+
+    dct_image = np.log1p(np.abs(dct_image))
+
+    dct_image = 255 * dct_image / np.max(dct_image)
+
+    dct_image = np.clip(dct_image, 0, 255).astype(np.uint8)
+
+    Image.fromarray(dct_image).save(os.path.join(output_path, filename))
+
+
 def psnr_results():
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
-    image = load_image(IMAGE_PATH)
+    image = load_image("images/baboon_512_colour.jpg")
 
     blocks = divide_into_blocks(image, BLOCK_SIZE)
 
@@ -89,11 +101,12 @@ def psnr_results():
 
     results = []
 
-    for trial in range(200):
+    for trial in range(20):
 
         rng = np.random.default_rng()
 
         for bit_rate in BIT_RATES:
+            print("bitrate: ", bit_rate)
 
             allocation = get_bit_allocation(bit_rate)
             bit_allocation = zigzag_order(allocation)
@@ -154,7 +167,7 @@ def psnr_results():
 def image_results(bit_rate, epsilon, delta, set_index):
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
-    image = load_image("images/lena_512_gray.jpg")
+    image = load_image("images/S1_20190110_155611_155635_VV_0.jpg")
 
     blocks = divide_into_blocks(image, BLOCK_SIZE)
 
@@ -179,12 +192,17 @@ def image_results(bit_rate, epsilon, delta, set_index):
 
     cosq_bitstream, cosq_params, _ = compress_image(dct_blocks, cosq_codebook, set_index, bit_rate, "COSQ")
 
-    # Reconstruct without channel noise
+    # images saved
+
+    dct_before_channel = decompress_image(cosq_bitstream, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, "COSQ")
+
     reconstructed_cosq_clean = reconstruct_image(cosq_bitstream, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, image.shape, "COSQ")
 
     clean_psnr = calculate_psnr(image, reconstructed_cosq_clean)
 
     received_cosq = transmit_cosq(cosq_bitstream, bit_allocation, epsilon, delta, rng)
+
+    dct_after_channel = decompress_image(received_cosq, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, "COSQ")
 
     reconstructed_cosq = reconstruct_image(received_cosq, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, image.shape, "COSQ")
 
@@ -207,6 +225,8 @@ def image_results(bit_rate, epsilon, delta, set_index):
     save_image(reconstructed_sq, "decoded_SQ_IL.png")
     save_image(reconstructed_cosq_clean, "compressed_COSQ.png")
     save_image(reconstructed_cosq, "decoded_COSQ.png")
+    save_dct_image(dct_before_channel, image.shape, output_path, "DCT_before_channel.png")
+    save_dct_image(dct_after_channel, image.shape, output_path, "DCT_after_channel.png")
 
     # ----------------------------------------------
     # PRINT RESULTS
@@ -230,4 +250,4 @@ def image_results(bit_rate, epsilon, delta, set_index):
     return {"SQ_IL": sq_psnr, "COSQ_clean": clean_psnr, "COSQ": cosq_psnr}
 
 if __name__ == "__main__":
-    psnr_results()
+    image_results(76, 0.05, 10, 5)

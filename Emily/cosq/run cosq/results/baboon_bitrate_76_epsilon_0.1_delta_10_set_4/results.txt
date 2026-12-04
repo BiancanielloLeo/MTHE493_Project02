@@ -1,0 +1,11 @@
+IMAGE RECONSTRUCTION RESULTS
+-----------------------------------
+Bit rate: 76
+Epsilon: 0.1
+Delta: 10
+COSQ set index: 4
+-----------------------------------
+SQ-IL PSNR: 18.07 dB
+COSQ (no channel) PSNR: 23.37 dB
+COSQ PSNR: 21.49 dB
+-----------------------------------
