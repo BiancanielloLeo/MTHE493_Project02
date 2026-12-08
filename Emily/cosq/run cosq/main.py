@@ -32,30 +32,8 @@ def calculate_psnr(original, reconstructed):
     return 10 * np.log10(255 ** 2 / mse)
 
 
-def transmit_cosq(bitstream, bit_allocation, epsilon, delta, rng):
-    received = []
-    position = 0
-
-    while position < len(bitstream):
-        for width in bit_allocation:
-            if width == 0:
-                continue
-
-            if position >= len(bitstream):
-                break
-
-            index_bits = bitstream[position:position + width]
-            position += width
-            index = int("".join(map(str, index_bits)), 2)
-
-            P = channel_with_memory(2 ** width, epsilon, delta)
-
-            received_index = rng.choice(2 ** width, p=P[index])
-
-            received_bits = format(received_index, f"0{width}b")
-            received.extend(int(bit) for bit in received_bits)
-
-    return received
+def transmit_cosq(bitstream, epsilon, delta, rng):
+    return transmit_bits_through_channel(bitstream, epsilon, delta, rng)
 
 
 def transmit_sq_il(bitstream, epsilon, delta, rng):
@@ -129,7 +107,7 @@ def psnr_results():
                     for set_index in COSQ_SETS[epsilon]:
 
                         cosq_bitstream, cosq_params, _ = compress_image(dct_blocks, cosq_codebook, set_index, bit_rate, "COSQ")
-                        received_cosq = transmit_cosq(cosq_bitstream, bit_allocation, epsilon, delta, rng)
+                        received_cosq = transmit_cosq(cosq_bitstream, epsilon, delta, rng)
                         reconstructed_cosq = reconstruct_image(received_cosq, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, image.shape, "COSQ")
                         cosq_psnr = calculate_psnr(image, reconstructed_cosq)
 
@@ -202,7 +180,7 @@ def image_results(bit_rate, epsilon, delta, set_index):
 
     clean_psnr = calculate_psnr(image, reconstructed_cosq_clean)
 
-    received_cosq = transmit_cosq(cosq_bitstream, bit_allocation, epsilon, delta, rng)
+    received_cosq = transmit_cosq(cosq_bitstream, epsilon, delta, rng)
 
     dct_after_channel = decompress_image(received_cosq, cosq_codebook, set_index, bit_rate, cosq_params, num_blocks, "COSQ")
 
